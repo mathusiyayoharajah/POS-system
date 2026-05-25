@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Professional POS System - Retail & Cafe Register</title>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dark">
+
+  <!-- --- Print-Ready Receipt Element (Hidden in Screen Views) --- -->
+  <div id="receipt-print-area">
+    <!-- Rendered dynamically by javascript upon checkout -->
+  </div>
+
+  <!-- --- App Core Layout --- -->
+  <div id="app-container">
+    
+    <!-- --- Left Sidebar Navigation --- -->
+    <aside id="sidebar">
+      <div class="brand-section">
+        <div class="brand-icon">
+          <i data-lucide="store"></i>
+        </div>
+        <span class="brand-name">ApexPOS Pro</span>
+      </div>
+
+      <nav class="nav-menu">
+        <a class="nav-item active" onclick="switchView('dashboard')" id="nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-item" onclick="switchView('register')" id="nav-register">
+          <i data-lucide="calculator"></i>
+          <span>Sales Register</span>
+        </a>
+        <a class="nav-item" onclick="switchView('inventory')" id="nav-inventory">
+          <i data-lucide="package"></i>
+          <span>Inventory Hub</span>
+          <span class="nav-badge" id="sidebar-low-stock-badge" style="display: none;">0</span>
+        </a>
+        <a class="nav-item" onclick="switchView('customers')" id="nav-customers">
+          <i data-lucide="users"></i>
+          <span>Customers</span>
+        </a>
+        <a class="nav-item" onclick="switchView('settings')" id="nav-settings">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="clerk-info">
+          <div class="clerk-avatar">JD</div>
+          <div class="clerk-details">
+            <span class="clerk-name">John Doe</span>
+            <span class="clerk-role">Store Manager</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- --- Main Content Space --- -->
+    <main id="main-wrapper">
+      
+      <!-- --- Header Bar --- -->
+      <header>
+        <div class="header-left">
+          <h2 class="view-title" id="current-view-title">Dashboard Overview</h2>
+          <span class="live-time" id="header-clock">Mon, May 25, 2026 1:15 PM</span>
+        </div>
+        
+        <div class="header-right">
+          <div class="search-box" id="header-search-container" style="display: none;">
+            <i data-lucide="search"></i>
+            <input type="text" class="search-input" id="sku-barcode-search" placeholder="Search by SKU, Barcode, or Name..." oninput="handleRegisterSearch(this.value)">
+          </div>
+          
+          <button class="header-btn" onclick="toggleTheme()" title="Switch Light/Dark Mode">
+            <i data-lucide="sun" id="theme-toggle-icon"></i>
+          </button>
+          
+          <button class="header-btn notification-badge" onclick="showLowStockToastAlert()" title="View Stock Alerts">
+            <i data-lucide="bell"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- ==========================================================================
+           VIEW: DASHBOARD / ANALYTICS
+           ========================================================================== -->
+      <section class="view-container active" id="view-dashboard">
+        <!-- KPI Card Grid -->
+        <div class="analytics-grid">
+          <div class="kpi-card">
+            <div class="kpi-icon"><i data-lucide="dollar-sign"></i></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Today's Sales</span>
+              <h3 class="kpi-value" id="kpi-today-sales">$0.00</h3>
+              <span class="kpi-trend up" id="kpi-today-trend"><i data-lucide="trending-up"></i> +12.4%</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon"><i data-lucide="receipt"></i></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Transactions</span>
+              <h3 class="kpi-value" id="kpi-transaction-count">0</h3>
+              <span class="kpi-trend up" id="kpi-trans-trend"><i data-lucide="trending-up"></i> +8.2%</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon"><i data-lucide="trending-up"></i></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Average Ticket</span>
+              <h3 class="kpi-value" id="kpi-avg-ticket">$0.00</h3>
+              <span class="kpi-trend down" id="kpi-avg-trend"><i data-lucide="trending-down"></i> -1.5%</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon"><i data-lucide="alert-triangle"></i></div>
+            <div class="kpi-info">
+              <span class="kpi-label">Low Stock Warnings</span>
+              <h3 class="kpi-value" id="kpi-low-stock">0 items</h3>
+              <span class="kpi-trend" id="kpi-stock-trend-label" style="color: var(--text-secondary)">Action required</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Visualization Charts -->
+        <div class="dashboard-charts">
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Hourly Sales Activity ($)</h3>
+              <select class="chart-select" id="sales-chart-filter" onchange="renderAnalyticsChart()">
+                <option value="today">Today</option>
+                <option value="week">Past 7 Days</option>
+              </select>
+            </div>
+            <div class="chart-body" id="sales-chart-container">
+              <!-- Inline Dynamic SVG Chart -->
+            </div>
+          </div>
+          
+          <div class="chart-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Sales by Category</h3>
+            </div>
+            <div class="chart-body" id="category-chart-container">
+              <!-- Dynamic Category Breakdowns -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Grid: Recent Sales & Top Products -->
+        <div class="dashboard-bottom-grid">
+          <div class="recent-table-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Recent Transactions</h3>
+              <button class="btn-secondary" style="padding: 6px 12px; font-size: 11px;" onclick="switchView('inventory')">View All</button>
+            </div>
+            <table class="pos-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-transactions">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="recent-table-card">
+            <div class="chart-header">
+              <h3 class="chart-title">Popular Items Today</h3>
+            </div>
+            <table class="pos-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Sold Qty</th>
+                  <th>Stock Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-popular-products">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================================
+           VIEW: REGISTER (SALES REGION)
+           ========================================================================== -->
+      <section class="view-container" id="view-register" style="padding: 0;">
+        <div class="register-layout">
+          
+          <!-- Catalog List Screen -->
+          <div class="catalog-panel">
+            <div class="category-bar" id="register-category-bar">
+              <!-- Category Tabs populated dynamically -->
+            </div>
+            
+            <div class="product-grid" id="register-product-grid">
+              <!-- Product cards populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Checkout Cart Panel -->
+          <div class="cart-panel">
+            <div class="cart-header">
+              <div class="cart-title">
+                <i data-lucide="shopping-cart" style="color: var(--accent-primary)"></i>
+                <span>Active Cart</span>
+                <span class="cart-title-badge" id="cart-item-count">0</span>
+              </div>
+              <button class="clear-cart-btn" onclick="clearCart()">
+                <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i> Clear
+              </button>
+            </div>
+
+            <!-- Customer Loyalty Selector -->
+            <div class="cart-customer-section">
+              <div class="customer-selector" onclick="openCustomerSelectionModal()">
+                <div class="selected-customer-info" id="cart-selected-customer">
+                  <i data-lucide="user-plus" style="width: 18px; height: 18px; color: var(--text-muted)"></i>
+                  <span class="customer-subtext">Link Customer Profile...</span>
+                </div>
+                <button class="remove-customer-btn" id="remove-customer-btn" style="display: none;" onclick="unlinkCustomer(event)">
+                  <i data-lucide="x" style="width: 14px; height: 14px;"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cart Items Grid -->
+            <div class="cart-items" id="cart-items-container">
+              <!-- Cart Items list loaded by js -->
+              <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted); gap: 12px;">
+                <i data-lucide="shopping-bag" style="width: 48px; height: 48px; stroke-width: 1;"></i>
+                <span>Cart is empty. Select products.</span>
+              </div>
+            </div>
+
+            <!-- Cart Financial Checkout Calculations -->
+            <div class="cart-summary">
+              <div class="summary-row">
+                <span>Subtotal</span>
+                <span id="cart-subtotal">$0.00</span>
+              </div>
+              <div class="summary-row" id="cart-discount-row" style="display: none;">
+                <span>Discounts <span class="summary-discounts-badge" id="cart-discount-badge">0%</span></span>
+                <span id="cart-discount-value">-$0.00</span>
+              </div>
+              <div class="summary-row">
+                <span>Sales Tax (<span id="cart-tax-rate">8.0</span>%)</span>
+                <span id="cart-tax">$0.00</span>
+              </div>
+              <div class="summary-row total">
+                <span>Total Due</span>
+                <span id="cart-total">$0.00</span>
+              </div>
+              
+              <button class="cart-checkout-btn" id="cart-checkout-btn" disabled onclick="openCheckoutModal()">
+                <i data-lucide="credit-card"></i>
+                <span>Proceed to Payment</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ==========================================================================
+           VIEW: INVENTORY MANAGEMENT
+           ========================================================================== -->
+      <section class="view-container" id="view-inventory">
+        <div class="table-controls">
+          <div class="table-controls-left">
+            <div class="search-box" style="width: 250px;">
+              <i data-lucide="search"></i>
+              <input type="text" class="search-input" id="inventory-search" placeholder="Search product SKU, barcode..." oninput="renderInventoryTable()">
+            </div>
+            <select class="chart-select" id="inventory-category-filter" onchange="renderInventoryTable()" style="padding: 10px 14px;">
+              <option value="all">All Categories</option>
+              <!-- Populated dynamically -->
+            </select>
+            <select class="chart-select" id="inventory-stock-filter" onchange="renderInventoryTable()" style="padding: 10px 14px;">
+              <option value="all">All Stocks</option>
+              <option value="in">In Stock</option>
+              <option value="low">Low Stock</option>
+              <option value="out">Out of Stock</option>
+            </select>
+          </div>
+          
+          <button class="btn-primary" onclick="openProductModal()">
+            <i data-lucide="plus"></i> Add Product
+          </button>
+        </div>
+
+        <div class="pos-table-card">
+          <table class="pos-table" id="inventory-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>SKU Code</th>
+                <th>Category</th>
+                <th>Cost Price</th>
+                <th>Selling Price</th>
+                <th>Stock Quantity</th>
+                <th>Status</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==========================================================================
+           VIEW: CUSTOMER DIRECTORY
+           ========================================================================== -->
+      <section class="view-container" id="view-customers">
+        <div class="table-controls">
+          <div class="table-controls-left">
+            <div class="search-box" style="width: 250px;">
+              <i data-lucide="search"></i>
+              <input type="text" class="search-input" id="customers-search" placeholder="Search customer directory..." oninput="renderCustomersTable()">
+            </div>
+          </div>
+          
+          <button class="btn-primary" onclick="openCustomerAddModal()">
+            <i data-lucide="user-plus"></i> Register Customer
+          </button>
+        </div>
+
+        <div class="pos-table-card">
+          <table class="pos-table">
+            <thead>
+              <tr>
+                <th>Customer ID</th>
+                <th>Full Name</th>
+                <th>Phone Number</th>
+                <th>Email Address</th>
+                <th>Loyalty Points</th>
+                <th>Total Purchases</th>
+                <th>Joined Date</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customers-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==========================================================================
+           VIEW: SETTINGS & BACKUPS
+           ========================================================================== -->
+      <section class="view-container" id="view-settings">
+        <div class="settings-grid">
+          <aside class="settings-nav">
+            <a class="settings-nav-item active" onclick="switchSettingsPanel('store')" id="setnav-store">
+              <i data-lucide="home"></i> Store Profile
+            </a>
+            <a class="settings-nav-item" onclick="switchSettingsPanel('checkout')" id="setnav-checkout">
+              <i data-lucide="shopping-cart"></i> Tax & Discounts
+            </a>
+            <a class="settings-nav-item" onclick="switchSettingsPanel('data')" id="setnav-data">
+              <i data-lucide="database"></i> System Operations & Backup
+            </a>
+          </aside>
+
+          <div class="settings-panel-content">
+            <!-- Settings: Store Panel -->
+            <div class="settings-subpanel" id="setpanel-store">
+              <h3 class="settings-section-title">Store Profile Settings</h3>
+              <form id="store-profile-form" onsubmit="saveStoreSettings(event)">
+                <div class="form-group row">
+                  <div>
+                    <label class="form-label">Store Name</label>
+                    <input type="text" class="form-control" id="settings-store-name" required>
+                  </div>
+                  <div>
+                    <label class="form-label">Currency Symbol</label>
+                    <input type="text" class="form-control" id="settings-currency" maxlength="3" required>
+                  </div>
+                </div>
+                <div class="form-group row">
+                  <div>
+                    <label class="form-label">Store Phone Number</label>
+                    <input type="text" class="form-control" id="settings-store-phone">
+                  </div>
+                  <div>
+                    <label class="form-label">Store Email Address</label>
+                    <input type="email" class="form-control" id="settings-store-email">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Store Physical Address</label>
+                  <textarea class="form-control" id="settings-store-address" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i> Save Profile</button>
+              </form>
+            </div>
+
+            <!-- Settings: Tax & Discounts -->
+            <div class="settings-subpanel" id="setpanel-checkout" style="display: none;">
+              <h3 class="settings-section-title">Checkout Configuration</h3>
+              <form id="checkout-settings-form" onsubmit="saveCheckoutSettings(event)">
+                <div class="form-group row">
+                  <div>
+                    <label class="form-label">Sales Tax Percentage (%)</label>
+                    <input type="number" step="0.01" class="form-control" id="settings-tax-rate" required>
+                  </div>
+                  <div>
+                    <label class="form-label">Global Loyalty Ratio (Points per $ Spent)</label>
+                    <input type="number" step="0.1" class="form-control" id="settings-loyalty-ratio" required>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Global Default Register Discount (%)</label>
+                  <input type="number" min="0" max="100" class="form-control" id="settings-default-discount">
+                </div>
+                <button type="submit" class="btn-primary"><i data-lucide="save"></i> Save Rules</button>
+              </form>
+            </div>
+
+            <!-- Settings: Database Backup -->
+            <div class="settings-subpanel" id="setpanel-data" style="display: none;">
+              <h3 class="settings-section-title">Database & System Operations</h3>
+              <p style="color: var(--text-secondary); margin-bottom: 24px; font-size: 13px; line-height: 1.6;">
+                Save backup files of your inventory database, transactions, customer history, and configurations. You can restore data easily using a previously exported JSON backup file.
+              </p>
+              
+              <div style="display: flex; gap: 16px; margin-bottom: 32px;">
+                <button class="btn-primary" onclick="exportSystemData()"><i data-lucide="download"></i> Export Database JSON</button>
+                <label class="btn-secondary" style="display: inline-flex; align-items: center; cursor: pointer; padding: 10px 18px;">
+                  <i data-lucide="upload" style="margin-right: 8px;"></i> Import Database JSON
+                  <input type="file" id="import-database-file" style="display: none;" onchange="importSystemData(event)" accept=".json">
+                </label>
+              </div>
+
+              <h3 class="settings-section-title" style="color: var(--accent-danger);">Dangerous Actions</h3>
+              <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 13px;">
+                Resetting deletes all transactions, custom inventory edits, loyalty directories, and loads initial cafe catalog records.
+              </p>
+              <button class="btn-secondary" onclick="confirmResetSystem()" style="border-color: var(--accent-danger); color: var(--accent-danger);">
+                <i data-lucide="rotate-ccw"></i> Factory Reset System
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==========================================================================
+       MODALS ELEMENT STRUCTURE
+       ========================================================================== -->
+
+  <!-- Modal: Product Edit / Create -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title" id="product-modal-title">Add New Catalog Product</h3>
+        <button class="modal-close" onclick="closeModal('product-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <form id="product-modal-form" onsubmit="saveProduct(event)">
+        <input type="hidden" id="product-modal-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Product Title / Name</label>
+            <input type="text" class="form-control" id="product-modal-name" required placeholder="Gourmet Espresso...">
+          </div>
+          <div class="form-group row">
+            <div>
+              <label class="form-label">Barcode / SKU SKU</label>
+              <input type="text" class="form-control" id="product-modal-sku" required placeholder="SKU-490302">
+            </div>
+            <div>
+              <label class="form-label">Category</label>
+              <select class="form-control" id="product-modal-category" required>
+                <!-- Filled dynamically -->
+              </select>
+            </div>
+          </div>
+          <div class="form-group row">
+            <div>
+              <label class="form-label">Cost ($)</label>
+              <input type="number" step="0.01" class="form-control" id="product-modal-cost" required placeholder="1.20">
+            </div>
+            <div>
+              <label class="form-label">Selling Price ($)</label>
+              <input type="number" step="0.01" class="form-control" id="product-modal-price" required placeholder="3.50">
+            </div>
+          </div>
+          <div class="form-group row">
+            <div>
+              <label class="form-label">Stock Quantity</label>
+              <input type="number" class="form-control" id="product-modal-stock" required placeholder="50">
+            </div>
+            <div>
+              <label class="form-label">Low Stock Limit</label>
+              <input type="number" class="form-control" id="product-modal-min-stock" required placeholder="10" value="10">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Catalog Image URL (Optional)</label>
+            <input type="text" class="form-control" id="product-modal-image" placeholder="https://images.unsplash.com/...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeModal('product-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Customer Selector Drawer -->
+  <div class="modal-overlay" id="customer-select-modal">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Link Customer Account</h3>
+        <button class="modal-close" onclick="closeModal('customer-select-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="search-box" style="width: 100%; margin-bottom: 16px;">
+          <i data-lucide="search"></i>
+          <input type="text" class="search-input" id="customer-modal-search" placeholder="Search customer directory..." oninput="searchCustomersModal(this.value)">
+        </div>
+        <div style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;" id="customer-modal-list">
+          <!-- Filled dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button class="btn-secondary" onclick="closeModal('customer-select-modal')">Cancel</button>
+        <button class="btn-primary" onclick="closeModal('customer-select-modal'); openCustomerAddModal();"><i data-lucide="user-plus"></i> New Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Customer -->
+  <div class="modal-overlay" id="customer-add-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Register Customer Profile</h3>
+        <button class="modal-close" onclick="closeModal('customer-add-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <form id="customer-add-form" onsubmit="saveCustomer(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-control" id="cust-modal-name" required placeholder="Jane Smith">
+          </div>
+          <div class="form-group row">
+            <div>
+              <label class="form-label">Phone Number</label>
+              <input type="text" class="form-control" id="cust-modal-phone" required placeholder="+1 555-0199">
+            </div>
+            <div>
+              <label class="form-label">Email Address</label>
+              <input type="email" class="form-control" id="cust-modal-email" placeholder="jane@example.com">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Initial Loyalty Reward Points</label>
+            <input type="number" class="form-control" id="cust-modal-points" value="0" min="0">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeModal('customer-add-modal')">Cancel</button>
+          <button type="submit" class="btn-primary">Register customer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Item Drawer Modifier (Cart Item Customizer) -->
+  <div class="drawer-overlay" id="item-modifier-drawer-overlay" onclick="closeModifierDrawer()"></div>
+  <div class="drawer" id="item-modifier-drawer">
+    <div class="modal-header" style="border-bottom: 1px solid var(--border-color)">
+      <h3 class="modal-title">Item Modifiers</h3>
+      <button class="modal-close" onclick="closeModifierDrawer()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" style="flex-grow: 1; overflow-y: auto;">
+      <div style="display: flex; gap: 16px; margin-bottom: 24px; align-items: center;">
+        <img id="mod-item-img" class="cart-item-image" style="width: 60px; height: 60px; border-radius: var(--radius-md)" src="" alt="">
+        <div>
+          <h4 id="mod-item-title" style="font-size: 16px; font-weight: 700;">Gourmet Latte</h4>
+          <span id="mod-item-base-price" style="color: var(--text-muted); font-size: 13px;">$4.50</span>
+        </div>
+      </div>
+      
+      <input type="hidden" id="mod-cart-index">
+      
+      <div class="form-group">
+        <label class="form-label">Quantity</label>
+        <div class="qty-counter" style="display: inline-flex; height: 38px;">
+          <button class="qty-btn" style="width: 38px; font-size: 16px;" onclick="adjustModQty(-1)">-</button>
+          <input type="number" class="qty-val" id="mod-item-qty" value="1" style="width: 60px; background: none; border: none; font-size: 14px; font-weight: bold; color: var(--text-primary); text-align: center;" readonly>
+          <button class="qty-btn" style="width: 38px; font-size: 16px;" onclick="adjustModQty(1)">+</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Applied Discount (%)</label>
+        <input type="number" class="form-control" id="mod-item-discount" min="0" max="100" placeholder="0">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Item Notes / Modifiers (e.g. Oat Milk, Extra Shot)</label>
+        <textarea class="form-control" id="mod-item-notes" rows="3" placeholder="Add custom preparation notes..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeModifierDrawer()">Cancel</button>
+      <button class="btn-primary" onclick="saveItemModifiers()">Apply Changes</button>
+    </div>
+  </div>
+
+  <!-- Modal: Payment Gateway Process -->
+  <div class="modal-overlay" id="checkout-modal">
+    <div class="modal-content" style="width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Review & Process Payment</h3>
+        <button class="modal-close" onclick="closeModal('checkout-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div style="background-color: rgba(255, 255, 255, 0.02); border: 1px dashed var(--border-color); padding: 16px; border-radius: var(--radius-md); text-align: center; margin-bottom: 24px;">
+          <span style="font-size: 12px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">TOTAL AMOUNT DUE</span>
+          <h2 style="font-size: 32px; font-weight: 800; color: var(--accent-success); margin-top: 4px;" id="checkout-amount-due">$0.00</h2>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+            <label class="quick-cash-btn" style="display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 6px; cursor: pointer;" id="pay-cash-label">
+              <input type="radio" name="payment_method" value="Cash" checked onclick="togglePaymentType('Cash')" style="display: none;">
+              <i data-lucide="banknote" style="width: 20px; height: 20px;"></i>
+              <span>Cash Payment</span>
+            </label>
+            <label class="quick-cash-btn" style="display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 6px; cursor: pointer;" id="pay-card-label">
+              <input type="radio" name="payment_method" value="Card" onclick="togglePaymentType('Card')" style="display: none;">
+              <i data-lucide="credit-card" style="width: 20px; height: 20px;"></i>
+              <span>Credit Card</span>
+            </label>
+            <label class="quick-cash-btn" style="display: flex; flex-direction: column; align-items: center; padding: 12px; gap: 6px; cursor: pointer;" id="pay-wallet-label">
+              <input type="radio" name="payment_method" value="Wallet" onclick="togglePaymentType('Wallet')" style="display: none;">
+              <i data-lucide="smartphone" style="width: 20px; height: 20px;"></i>
+              <span>E-Wallet</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Cash Calculations Container -->
+        <div id="checkout-cash-container">
+          <div class="form-group">
+            <label class="form-label">Cash Amount Received</label>
+            <input type="number" step="0.01" class="form-control" style="font-size: 18px; font-weight: 700; height: 44px; text-align: right;" id="checkout-cash-received" oninput="calculateChange()">
+            <div class="quick-cash-grid" id="checkout-quick-cash-grid">
+              <!-- Dynamically rendered based on cart total -->
+            </div>
+          </div>
+
+          <div style="background-color: rgba(255, 255, 255, 0.01); border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-sm); display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <span style="font-weight: 600; color: var(--text-secondary)">Change Refund</span>
+            <span style="font-size: 20px; font-weight: 800; color: var(--accent-primary)" id="checkout-cash-change">$0.00</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('checkout-modal')">Cancel</button>
+        <button class="btn-primary" style="background: linear-gradient(135deg, var(--accent-success) 0%, var(--accent-success-hover) 100%); color: white; border: none; box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.2);" id="checkout-finalize-btn" onclick="finalizeTransaction()">
+          <i data-lucide="check-circle"></i> Finalize Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Receipt Success (Post-Checkout options) -->
+  <div class="modal-overlay" id="receipt-modal">
+    <div class="modal-content" style="width: 440px;">
+      <div class="modal-header" style="background-color: rgba(16, 185, 129, 0.05);">
+        <h3 class="modal-title" style="color: var(--accent-success); display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="check-circle-2"></i> Transaction Complete!
+        </h3>
+      </div>
+      <div class="modal-body" style="padding: 24px 32px;">
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 16px; font-size: 13px;">
+          The transaction has been processed successfully. What would you like to do next?
+        </p>
+        
+        <!-- Interactive Receipt Visual Wrapper -->
+        <div style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 24px; max-height: 250px; overflow-y: auto; font-family: monospace; font-size: 12px; margin-bottom: 24px;" id="receipt-modal-preview">
+          <!-- Live HTML representation of Receipt -->
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+          <button class="btn-primary" onclick="printReceipt()"><i data-lucide="printer"></i> Print Receipt (Thermal 80mm)</button>
+          <button class="btn-secondary" onclick="closeReceiptModalAndStartNew()"><i data-lucide="shopping-bag"></i> Start New Sale</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- --- Toast Notification Banner --- -->
+  <div class="notification-container" id="toast-container"></div>
+
+  <!-- Vector Icon Renderer -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main Application Logic Script -->
+  <script src="app.js"></script>
+</body>
+</html>
